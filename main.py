@@ -668,7 +668,7 @@ def ai_plugin():
                 "url": "https://api.stocktrends.com/v1/openapi.json",
                 "is_user_authenticated": True,
             },
-            "logo_url": "https://stocktrends.com/images/ST-logo2.gif",
+            "logo_url": "https://stocktrends.com/assets/stocktrends.png",
             "contact_email": SERVICE_CONTACT_EMAIL,
             "legal_info_url": "https://stocktrends.com/stock-trends-data-license",
         }
