@@ -112,7 +112,7 @@ def meta_indicators(request: Request):
         "links": {
             "human_guides": [
                 "https://stocktrends.com/learn/stock-trends-guides",
-                "https://stocktrends.com/component/strategy/stdata_layout",
+                "https://stocktrends.com/st-online/data-file-layout",
                 "https://stocktrends.com/learn/stock-trends-handbook",
             ],
             "machine_guides": [
