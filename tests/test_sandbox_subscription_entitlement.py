@@ -165,6 +165,28 @@ class SandboxAuthenticateApiKeyTests(unittest.TestCase):
                     self.assertEqual(len(conn.params), 1)
                     self.assertIn("key_hash", conn.params[0])
 
+    def test_weekly_reporter_key_must_pass_live_entitlement_and_limits(self):
+        conn = _FakeConn((1, 10, 100, "active", None, "weekly_reporter", "sandbox", 1, 3000))
+        with patch.object(api_key_module, "get_auth_engine", return_value=_FakeEngine(conn)):
+            for expected in (403, 429, None):
+                denial = (expected, "Sandbox denied") if expected else None
+                with patch.object(api_key_module, "authorize_sandbox", return_value=denial) as authorize:
+                    ok, auth = _middleware()._authenticate_api_key("/v1/stim/latest", "raw-test-key")
+                    authorize.assert_called_once_with(conn, 100, 10, charge=True)
+                self.assertEqual(ok, expected is None)
+                self.assertEqual(auth.get("status_code"), expected)
+        self.assertEqual(sum(params == {"key_id": 1} for params in conn.params), 1)
+
+    def test_free_metered_request_keeps_identity_without_charging_sandbox_quota(self):
+        conn = _FakeConn((1, 10, 100, "active", None, "weekly_reporter", "sandbox", 1, 3000))
+        with patch.object(api_key_module, "get_auth_engine", return_value=_FakeEngine(conn)):
+            with patch.object(api_key_module, "authorize_sandbox", return_value=None) as authorize:
+                ok, auth = _middleware()._authenticate_api_key(
+                    "/v1/ai/context", "raw-test-key", charge_sandbox=False,
+                )
+        assert ok and auth["customer_id"] == 10
+        authorize.assert_called_once_with(conn, 100, 10, charge=False)
+
 
 class SandboxClassifierEntitlementTests(unittest.TestCase):
     """Layer 2: pricing / payment classification."""

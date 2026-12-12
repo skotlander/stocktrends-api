@@ -22,6 +22,7 @@ from payments.policy_provider import (
 from services.intelligence_artifact_availability import (
     check_intelligence_artifact_availability,
 )
+from services.weekly_reporter_sandbox import SANDBOX_STATUS, authorize_sandbox
 
 _ENABLE_AGENT_PAY = os.getenv("ENABLE_AGENT_PAY", "false").lower() == "true"
 
@@ -164,7 +165,7 @@ class ApiKeyMiddleware(BaseHTTPMiddleware):
             quota_limit=None,
         )
 
-    def _authenticate_api_key(self, path: str, raw_key: str) -> tuple[bool, dict]:
+    def _authenticate_api_key(self, path: str, raw_key: str, *, charge_sandbox: bool = True) -> tuple[bool, dict]:
         key_hash = hash_api_key(raw_key)
         engine = get_auth_engine()
 
@@ -213,7 +214,8 @@ class ApiKeyMiddleware(BaseHTTPMiddleware):
             if not subscription_id:
                 return False, {"detail": "No subscription linked to API key", "status_code": 403}
 
-            if subscription_status not in ALLOWED_SUBSCRIPTION_STATUSES:
+            if (subscription_status not in ALLOWED_SUBSCRIPTION_STATUSES
+                    and subscription_status != SANDBOX_STATUS):
                 return False, {
                     "detail": f"Subscription not active ({subscription_status})",
                     "status_code": 403,
@@ -230,6 +232,12 @@ class ApiKeyMiddleware(BaseHTTPMiddleware):
                     "detail": f"Plan '{plan_code}' does not allow this endpoint",
                     "status_code": 403,
                 }
+
+            if subscription_status == SANDBOX_STATUS:
+                denial = authorize_sandbox(conn, subscription_id, customer_id, charge=charge_sandbox)
+                if denial is not None:
+                    status_code, detail = denial
+                    return False, {"status_code": status_code, "detail": detail}
 
             conn.execute(
                 text(
@@ -320,7 +328,7 @@ class ApiKeyMiddleware(BaseHTTPMiddleware):
         # allow anonymous access, but if an API key is supplied, resolve and attach customer context
         if is_free_metered_path_from_config(policy_snapshot, path):
             if raw_key:
-                ok, auth = self._authenticate_api_key(path, raw_key)
+                ok, auth = self._authenticate_api_key(path, raw_key, charge_sandbox=False)
                 if not ok:
                     error_code = "auth_invalid_api_key" if auth["status_code"] == 401 else "auth_forbidden"
                     self._log_auth_failure(
