@@ -12,6 +12,7 @@ from sqlalchemy.exc import DBAPIError
 from api.routing import pre_payment_semantic_validator
 from db import get_engine
 from routers.signals import VALID_EXCHANGES
+from services.leadership_participation import POPULATION_SQL, participation
 from services.market_semantics import CANONICAL_REPORTING_EXCHANGES
 from utils.history_bounds import (
     DEFAULT_HISTORY_WINDOW_WEEKS,
@@ -372,6 +373,9 @@ def leadership_summary_latest(
     or bearish. Use each row's trend to assess bullish confirmation separately.
 
     Taxonomy uses Stock Trends sector and industry classifications.
+    For exchange N, Q or T, type CS, min_rsi 100, min_mt_cnt 1 and limit_overall
+    50, participation_v1 adds uncapped counts and matched local-currency size
+    bands. Means are in hundredths of Stock Trends RSI. Ranked counts are capped.
     """
     engine = get_engine()
 
@@ -505,6 +509,18 @@ def leadership_summary_latest(
             overall = conn.execute(overall_sql, params).mappings().all()
             sectors = conn.execute(sector_sql, params).mappings().all()
             groups = conn.execute(group_sql, params).mappings().all()
+            extra = {}
+            if (ex in ("N", "Q", "T") and type == "CS" and min_rsi == 100
+                    and min_mt_cnt == 1 and limit_overall == 50):
+                try:
+                    rows = conn.execute(text(POPULATION_SQL), params).mappings()
+                    extra["participation_v1"] = participation(rows, overall, ex, weekdate)
+                except Exception as exc:
+                    # The paid rankings are complete even if enrichment is unavailable.
+                    import logging
+                    logging.getLogger(__name__).warning(
+                        "RSI participation unavailable for %s (%s)", ex, exc.__class__.__name__
+                    )
     except Exception as e:
         raise HTTPException(
             status_code=500,
@@ -517,6 +533,7 @@ def leadership_summary_latest(
         "exchange": ex,
         "filters": {"type": type, "min_rsi": min_rsi, "min_mt_cnt": min_mt_cnt},
         "overall_leaders": overall,
+        **extra,
         "sector_leaders": sectors,
         "industry_group_leaders": groups,
         "note": "Rank-per-bucket implemented with MySQL user variables for MySQL 5.7 compatibility.",
