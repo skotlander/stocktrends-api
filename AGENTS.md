@@ -471,3 +471,30 @@ A task is complete only when:
 * system remains multi-rail compatible
 * MPP session behavior is correct
 * validation steps are documented
+
+## Stock Trends change control and emergency recovery
+
+Apply these controls to routine work and emergencies. Existing project authority, role restrictions, approval gates and stricter safeguards remain in force. Stop and report conflicts before acting. This workflow grants no new permissions.
+
+### Project folders and baseline
+
+- Windows project path: `%USERPROFILE%\Projects\stocktrends_api`. Confirm the path, remote and branch before use. Keep one owner-designated primary checkout. Obtain explicit owner approval before changing its path, remote or role. Temporary copies never become primary automatically.
+- Create new temporary worktrees, review copies and ad hoc test or cache folders outside the entire `Projects` tree, including project subfolders. Use isolated scratch space such as a unique directory under `%TEMP%`. Normal project-defined build outputs and existing required tool-managed paths may stay where the project specifies. Record the purpose, responsible person and cleanup plan. Inspect Git worktree registrations before relocation or retirement. Preserve unique work, ignored files, branches, stashes and evidence.
+- Check the working directory, remote URL, default and active branches, status and worktree registrations. Fetch and compare local and remote revisions and divergence. Where deployed, compare live release identity and artifact checksums with the approved source. Record unavailable checks. Resolve unexplained drift before development or obtain an explicit scoped owner exception where permitted. Protect unrelated edits.
+- Clean means no tracked changes, staged or unstaged, and no unexplained untracked files. Only expressly permitted untracked paths may be excepted. Record their names only, without inspecting their contents. Respect restrictions on protected paths such as `.codex/`. Never force, reset, silently stash, delete or replace a checkout to pass a check.
+
+### Delivery and closeout
+
+1. Work on a dedicated branch from a verified baseline within the approved scope. Run relevant tests and regressions. Report results, omissions and limitations.
+2. Obtain explicit owner authorization covering each push and PR opening, including when the project has no other push rule. Follow stricter project rules on who may act. No direct changes to the default branch. Document scope, exact base and head commits, tests, risks and applicable deployment and recovery steps in the PR or linked handoff.
+3. Obtain independent review in the Claude Code app. The reviewer must be independent of authorship of the work and its specification. Use a fresh, read-only session for each review and re-review. Supply the exact base and head, diff, governing instructions and acceptance criteria. Record the verdict, findings and disposition. Correct defects, retest and obtain independent re-review. Stop if review is unavailable or blocking findings remain.
+4. Obtain explicit owner approval for the reviewed base and head before merge. Immediately before merging, recheck both commits, required checks and approvals. If either base or head changes, stop, reassess the diff, repeat validation and independent review, and renew owner approval. Only the project-authorized merger may merge. Verify the merge result and record its commit ID. Merge approval alone never authorizes deployment.
+5. Obtain the owner's explicit deployment approval for the exact release and explicit approval for any live configuration or data change, including standalone changes. Identify the target, scope, preflight and agreed staging checks, rollback criteria and recovery procedure. Retain the previous release and configuration, verify artifacts against approved source and establish a recoverable data checkpoint where applicable. Stop if recovery is uncertain. Apply only authorized changes. Verify live identity, service health, affected user journeys and data integrity as applicable. Follow the authorized recovery plan on failure and verify recovery. Keep secrets and private data out of evidence.
+6. After merge, fetch and fast-forward only the clean default branch in the designated Windows checkout. If another branch is active or synchronization is unsafe, preserve it and report the blocker. Verify local HEAD, the freshly fetched tracking ref and GitHub default branch agree and status is clean as defined above. Check the running version separately where applicable. Record intentional differences, including unreleased commits.
+7. Report the PR, reviewed and merged revisions, checks, production state where applicable, Windows path and verified status. Account for temporary workspaces and outstanding exceptions. Engineering keeps the assignment open and follows through while synchronization or required verification is pending.
+
+### Emergency procedure
+
+- State the incident, impact, planned containment, exact steps to defer, risk, rollback and reconciliation owner. Obtain explicit owner authorization covering the specific exception before deviating. Only procedural steps expressly eligible for deferral may be deferred, such as timing of ordinary tests or documentation where project rules allow. Urgency alone waives nothing. An exception cannot override absolute prohibitions, protected paths, role restrictions, security controls or required authorization for live action.
+- Capture the starting release and recovery point. Make the smallest authorized reversible change. Record each live change, time, reason, affected files or settings and validation result without sensitive data. Verify recovery immediately.
+- Keep deferred work open and prioritized. Reconcile through a branch, PR, tests, independent review and owner-approved merge. For external configuration or data, record sanitized change evidence and verify the resulting state. Verify any deployed artifact, synchronize the primary Windows checkout and close the incident only when outstanding differences are resolved and documented.
